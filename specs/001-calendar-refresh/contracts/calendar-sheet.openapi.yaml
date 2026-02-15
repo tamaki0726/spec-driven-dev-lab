@@ -1,0 +1,196 @@
+openapi: 3.1.0
+info:
+  title: Calendar Sheet API (local CLI proxy)
+  version: 1.0.0
+  description: >-
+    Contract documenting the payloads exchanged by the CLI calendar commands
+    introduced for the Calendar Layout Refresh project. Endpoints are served by
+    the SPA via its `/cli` proxy but remain offline/local.
+servers:
+  - url: http://localhost:4173/cli
+    description: Vite preview server proxy consumed by `./scripts/health-tracker-cli.sh`
+paths:
+  /calendar/sheet:
+    get:
+      summary: Generate month sheet metadata
+      parameters:
+        - in: query
+          name: year
+          required: true
+          schema:
+            type: integer
+            minimum: 2025
+        - in: query
+          name: month
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 12
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum: [sheet]
+          required: true
+        - in: query
+          name: theme
+          schema:
+            type: string
+            enum: [wall, desk]
+          required: false
+        - in: query
+          name: with-transition-log
+          schema:
+            type: boolean
+          required: false
+      responses:
+        '200':
+          description: Month sheet data for UI + automation parity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarSheet'
+  /calendar/export:
+    post:
+      summary: Export printable metadata for PDF workflows
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [year, month, theme, format]
+              properties:
+                year:
+                  type: integer
+                  minimum: 2025
+                month:
+                  type: integer
+                  minimum: 1
+                  maximum: 12
+                theme:
+                  type: string
+                  enum: [wall, desk]
+                format:
+                  type: string
+                  enum: [sheet]
+      responses:
+        '200':
+          description: Export manifest describing PDF payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrintExportManifest'
+  /calendar/theme:
+    post:
+      summary: Update persisted calendar theme selection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [theme]
+              properties:
+                theme:
+                  type: string
+                  enum: [wall, desk]
+      responses:
+        '200':
+          description: Theme state after update
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [theme, updatedAt]
+                properties:
+                  theme:
+                    type: string
+                  updatedAt:
+                    type: string
+                    format: date-time
+components:
+  schemas:
+    CalendarSheet:
+      type: object
+      required: [year, month, weekRows, cells, theme, legend]
+      properties:
+        year:
+          type: integer
+        month:
+          type: integer
+        weekRows:
+          type: integer
+          minimum: 5
+          maximum: 6
+        cells:
+          type: array
+          minItems: 35
+          maxItems: 42
+          items:
+            $ref: '#/components/schemas/DayCell'
+        theme:
+          type: string
+          enum: [wall, desk]
+        legend:
+          type: array
+          items:
+            type: object
+            required: [label, color]
+            properties:
+              label:
+                type: string
+              color:
+                type: string
+    DayCell:
+      type: object
+      required: [date, isCurrentMonth, weekday, status]
+      properties:
+        date:
+          type: string
+          format: date
+        isCurrentMonth:
+          type: boolean
+        weekday:
+          type: string
+        status:
+          type: string
+          enum: [empty, partial, full]
+        count:
+          type: integer
+          minimum: 0
+        overflowCount:
+          type: integer
+          minimum: 0
+        mood:
+          type: string
+          enum: [good, neutral, bad]
+        activity:
+          type: string
+        ariaLabel:
+          type: string
+    PrintExportManifest:
+      type: object
+      required: [sheet, pageCount, theme, legend, generatedAt]
+      properties:
+        sheet:
+          $ref: '#/components/schemas/CalendarSheet'
+        pageCount:
+          type: integer
+        theme:
+          type: string
+          enum: [wall, desk]
+        legend:
+          type: array
+          items:
+            type: object
+            required: [label, color]
+            properties:
+              label:
+                type: string
+              color:
+                type: string
+        generatedAt:
+          type: string
+          format: date-time
