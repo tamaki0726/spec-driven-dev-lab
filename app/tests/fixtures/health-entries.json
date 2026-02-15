@@ -1,0 +1,18 @@
+[
+  {
+    "id": "2026-02-14",
+    "recordedAt": "2026-02-14T07:30:00.000Z",
+    "weightKg": 60.2,
+    "mood": "good",
+    "activityName": "walk",
+    "activityCompleted": true
+  },
+  {
+    "id": "2026-02-15",
+    "recordedAt": "2026-02-15T07:30:00.000Z",
+    "weightKg": 61.0,
+    "mood": "neutral",
+    "activityName": "yoga",
+    "activityCompleted": false
+  }
+]

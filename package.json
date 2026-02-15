@@ -1,0 +1,18 @@
+{
+  "name": "spec-driven-dev-lab",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Workspace root for PCブラウザ体調管理カレンダー",
+  "scripts": {
+    "dev": "pnpm --filter app dev",
+    "build": "pnpm --filter app build",
+    "test": "pnpm --filter app test",
+    "lint": "pnpm --filter app lint",
+    "test:ui": "pnpm --filter app test:ui",
+    "test:perf": "pnpm --filter app test:perf"
+  },
+  "engines": {
+    "node": ">=20.11.0",
+    "pnpm": ">=8.0.0"
+  }
+}

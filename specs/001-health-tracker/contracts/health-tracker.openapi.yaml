@@ -1,0 +1,203 @@
+openapi: 3.1.0
+info:
+  title: PCブラウザ体調管理カレンダー API (local storage contract)
+  version: 1.0.0
+  description: >-
+    Local contract for CLI-driven validation. Endpoints are implemented by the
+    SPA’s CLI harness rather than a remote server, but the schema documents the
+    exact payloads for contract and Playwright tests.
+servers:
+  - url: http://localhost:4173/cli
+    description: Local dev server proxy exposed by `./scripts/health-tracker-cli.sh`
+paths:
+  /entries:
+    get:
+      summary: List health entries for a specific month
+      parameters:
+        - in: query
+          name: year
+          schema:
+            type: integer
+            minimum: 2025
+          required: true
+        - in: query
+          name: month
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 12
+          required: true
+      responses:
+        '200':
+          description: Array of entries sorted by date
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/HealthEntry'
+    post:
+      summary: Create or overwrite a health entry for a day
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HealthEntryInput'
+      responses:
+        '201':
+          description: Entry created or replaced
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthEntry'
+        '422':
+          description: Validation error (missing mood/activity or invalid date limits)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+  /entries/{date}:
+    get:
+      summary: Retrieve the entry for a specific date
+      parameters:
+        - in: path
+          name: date
+          required: true
+          schema:
+            type: string
+            pattern: '^\\d{4}-\\d{2}-\\d{2}$'
+      responses:
+        '200':
+          description: Entry found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthEntry'
+        '404':
+          description: Entry not found for date
+  /activities/presets:
+    get:
+      summary: List configured activity presets (active + inactive)
+      responses:
+        '200':
+          description: Presets ordered by user-defined order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ActivityPreset'
+    post:
+      summary: Create a new activity preset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivityPresetInput'
+      responses:
+        '201':
+          description: Preset created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityPreset'
+  /activities/presets/{presetId}:
+    put:
+      summary: Update preset label/order or deactivate it
+      parameters:
+        - in: path
+          name: presetId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivityPresetUpdate'
+      responses:
+        '200':
+          description: Preset updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityPreset'
+        '404':
+          description: Preset not found
+
+components:
+  schemas:
+    HealthEntry:
+      type: object
+      required: [id, recordedAt, mood, activityName, activityCompleted]
+      properties:
+        id:
+          type: string
+          format: date
+        recordedAt:
+          type: string
+          format: date-time
+        weightKg:
+          type: number
+          minimum: 0
+          maximum: 500
+        mood:
+          type: string
+          enum: [good, neutral, bad]
+        activityName:
+          type: string
+        activityCompleted:
+          type: boolean
+    HealthEntryInput:
+      allOf:
+        - $ref: '#/components/schemas/HealthEntry'
+      required: [id, mood, activityName, activityCompleted]
+    ActivityPreset:
+      type: object
+      required: [id, label, isActive, order]
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+          minLength: 2
+          maxLength: 20
+        isActive:
+          type: boolean
+        order:
+          type: integer
+          minimum: 0
+          maximum: 4
+    ActivityPresetInput:
+      type: object
+      required: [label]
+      properties:
+        label:
+          type: string
+          minLength: 2
+          maxLength: 20
+    ActivityPresetUpdate:
+      type: object
+      properties:
+        label:
+          type: string
+          minLength: 2
+          maxLength: 20
+        isActive:
+          type: boolean
+        order:
+          type: integer
+          minimum: 0
+          maximum: 4
+    ValidationError:
+      type: object
+      required: [message, field]
+      properties:
+        message:
+          type: string
+        field:
+          type: string
